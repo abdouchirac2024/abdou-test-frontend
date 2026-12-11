@@ -1,3 +1,4 @@
+import { AddToCartButton } from "@/components/AddToCartButton";
 import { formatPrice } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
@@ -28,6 +29,12 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="text-slate-500">{product.stock} en stock</span>
         )}
       </p>
+
+      {/* mt-auto colle le bouton en bas : les cartes d'une même ligne
+          gardent leurs boutons alignés même si les descriptions diffèrent. */}
+      <div className="mt-auto">
+        <AddToCartButton product={product} />
+      </div>
     </article>
   );
 }

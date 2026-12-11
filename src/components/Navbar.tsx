@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useCart } from "@/context/CartContext";
 
 export function Navbar() {
   const { user, loading, isAdmin, logout } = useAuth();
+  const { totalItems } = useCart();
   const pathname = usePathname();
 
   const linkClass = (href: string) =>
@@ -35,6 +37,15 @@ export function Navbar() {
             Administration
           </Link>
         )}
+
+        <Link href="/cart" className={linkClass("/cart")}>
+          Panier
+          {totalItems > 0 && (
+            <span className="ml-1.5 rounded-full bg-slate-900 px-1.5 py-0.5 text-xs font-medium text-white">
+              {totalItems}
+            </span>
+          )}
+        </Link>
 
         <div className="ml-auto flex items-center gap-4">
           {/* Tant que la session est en cours de lecture, on n'affiche ni
