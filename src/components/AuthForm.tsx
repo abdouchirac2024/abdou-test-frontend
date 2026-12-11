@@ -8,6 +8,12 @@ import { FieldError } from "@/components/FieldError";
 import { PasswordInput } from "@/components/PasswordInput";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
+import {
+  validateConfirmation,
+  validateEmail,
+  validateFullName,
+  validatePassword,
+} from "@/lib/validation";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -39,6 +45,61 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [submitting, setSubmitting] = useState(false);
 
   /**
+   * Règle applicable à un champ, ou rien quand il n'y en a pas.
+   * La connexion ne vérifie que la présence : imposer 8 caractères à
+   * quelqu'un dont le mot de passe est plus ancien n'aurait pas de sens, et
+   * cela révélerait la politique en vigueur.
+   */
+  function validate(name: string, value: string): string | undefined {
+    switch (name) {
+      case "fullName":
+        return isLogin ? undefined : validateFullName(value);
+      case "email":
+        return validateEmail(value);
+      case "password":
+        return isLogin
+          ? value.length === 0
+            ? "Le mot de passe est obligatoire"
+            : undefined
+          : validatePassword(value);
+      case "passwordConfirmation":
+        return validateConfirmation(password, value);
+      default:
+        return undefined;
+    }
+  }
+
+  /**
+   * Vérifie à la sortie du champ, pas à chaque frappe : signaler « email
+   * invalide » dès la première lettre tapée serait agressif et inutile.
+   */
+  function handleBlur(name: string, value: string) {
+    const message = validate(name, value);
+    setFieldErrors((current) => {
+      const next = { ...current };
+      if (message) {
+        next[name] = message;
+      } else {
+        delete next[name];
+      }
+      return next;
+    });
+  }
+
+  /**
+   * Pendant la frappe, on ne fait que **retirer** une erreur déjà affichée
+   * dès qu'elle est corrigée. On n'en ajoute jamais ici.
+   */
+  function handleChange(name: string, value: string) {
+    setFieldErrors((current) => {
+      if (!(name in current) || validate(name, value)) return current;
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
+  }
+
+  /**
    * Place le curseur sur le premier champ fautif. Sans cela, l'utilisateur
    * d'un lecteur d'écran entend qu'il y a une erreur sans savoir où aller,
    * et sur un formulaire long il faut remonter à la main.
@@ -61,14 +122,21 @@ export function AuthForm({ mode }: AuthFormProps) {
     setFieldErrors({});
     setFormError(null);
 
-    // Vérifié ici et non côté API : la confirmation ne lui est jamais
-    // envoyée, elle n'existe que pour protéger l'utilisateur d'une faute
-    // de frappe sur un champ qu'il ne peut pas relire.
-    if (!isLogin && password !== passwordConfirmation) {
-      showErrors(
-        { passwordConfirmation: "Les deux mots de passe ne correspondent pas" },
-        null,
-      );
+    // Dernier filet avant l'appel : l'utilisateur a pu soumettre au clavier
+    // sans jamais quitter un champ, auquel cas aucune vérification de sortie
+    // n'a eu lieu. L'API revalide de toute façon.
+    const valeurs: Record<string, string> = isLogin
+      ? { email, password }
+      : { fullName, email, password, passwordConfirmation };
+
+    const erreurs: Record<string, string> = {};
+    for (const [nom, valeur] of Object.entries(valeurs)) {
+      const message = validate(nom, valeur);
+      if (message) erreurs[nom] = message;
+    }
+
+    if (Object.keys(erreurs).length > 0) {
+      showErrors(erreurs, null);
       return;
     }
 
@@ -140,7 +208,11 @@ export function AuthForm({ mode }: AuthFormProps) {
               minLength={2}
               maxLength={120}
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                handleChange("fullName", e.target.value);
+              }}
+              onBlur={(e) => handleBlur("fullName", e.target.value)}
               placeholder="Abdou Chirac"
             />
             <FieldError id="fullName-error" message={fieldErrors.fullName} />
@@ -157,8 +229,12 @@ export function AuthForm({ mode }: AuthFormProps) {
             autoComplete="email"
             required
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="vous@exemple.com"
+            onChange={(e) => {
+              setEmail(e.target.value);
+              handleChange("email", e.target.value);
+            }}
+            onBlur={(e) => handleBlur("email", e.target.value)}
+            placeholder="vous@gmail.com"
           />
           <FieldError id="email-error" message={fieldErrors.email} />
         </div>
@@ -170,7 +246,11 @@ export function AuthForm({ mode }: AuthFormProps) {
           <PasswordInput
             id="password"
             value={password}
-            onChange={setPassword}
+            onChange={(value) => {
+              setPassword(value);
+              handleChange("password", value);
+            }}
+            onBlur={(value) => handleBlur("password", value)}
             // Indique au gestionnaire de mots de passe s'il doit proposer
             // un mot de passe existant ou en générer un nouveau.
             autoComplete={isLogin ? "current-password" : "new-password"}
@@ -194,7 +274,11 @@ export function AuthForm({ mode }: AuthFormProps) {
             <PasswordInput
               id="passwordConfirmation"
               value={passwordConfirmation}
-              onChange={setPasswordConfirmation}
+              onChange={(value) => {
+                setPasswordConfirmation(value);
+                handleChange("passwordConfirmation", value);
+              }}
+              onBlur={(value) => handleBlur("passwordConfirmation", value)}
               autoComplete="new-password"
               invalid={"passwordConfirmation" in fieldErrors}
               describedBy={

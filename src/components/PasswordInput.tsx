@@ -13,6 +13,8 @@ interface PasswordInputProps {
   invalid?: boolean;
   /** Identifiant du message d'erreur associé. */
   describedBy?: string;
+  /** Appelée à la sortie du champ, pour vérifier la saisie. */
+  onBlur?: (value: string) => void;
 }
 
 /**
@@ -33,6 +35,7 @@ export function PasswordInput({
   placeholder = "••••••••",
   invalid = false,
   describedBy,
+  onBlur,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
@@ -46,6 +49,7 @@ export function PasswordInput({
         minLength={minLength}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={(e) => onBlur?.(e.target.value)}
         placeholder={placeholder}
         aria-invalid={invalid}
         aria-describedby={describedBy}
