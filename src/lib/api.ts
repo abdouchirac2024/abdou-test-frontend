@@ -47,10 +47,16 @@ interface RequestOptions {
   /** Joint le jeton. Les routes publiques s'en passent. */
   auth?: boolean;
   signal?: AbortSignal;
+  /**
+   * Stratégie de cache de Next.js côté serveur. Par défaut, une route
+   * prérendue au build ne rappellerait l'API qu'une fois : le stock affiché
+   * serait alors figé à la date du déploiement.
+   */
+  cache?: RequestCache;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, auth = false, signal } = options;
+  const { method = "GET", body, auth = false, signal, cache } = options;
   const headers: Record<string, string> = {};
 
   if (body !== undefined) {
@@ -74,6 +80,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
+      cache,
     });
   } catch (error) {
     // L'annulation volontaire d'une requête n'est pas une panne réseau.
@@ -148,9 +155,14 @@ export const api = {
     }),
 
   listProducts: (query: ProductQuery = {}, signal?: AbortSignal) =>
-    request<Page<Product>>(`/api/products${buildQuery({ ...query })}`, { signal }),
+    request<Page<Product>>(`/api/products${buildQuery({ ...query })}`, {
+      signal,
+      // Le stock change à chaque commande : jamais de réponse mise en cache.
+      cache: "no-store",
+    }),
 
-  getProduct: (id: number) => request<Product>(`/api/products/${id}`),
+  getProduct: (id: number) =>
+    request<Product>(`/api/products/${id}`, { cache: "no-store" }),
 
   createProduct: (payload: ProductPayload) =>
     request<Product>("/api/products", { method: "POST", body: payload, auth: true }),
