@@ -26,10 +26,25 @@ export class ApiError extends Error {
     this.details = body.details ?? [];
   }
 
-  /** Message complet, champs fautifs compris, prêt à être affiché. */
+  /**
+   * Message complet, champs fautifs compris, prêt à être affiché.
+   *
+   * <p>Un même champ peut remonter plusieurs violations : un nom vide
+   * déclenche à la fois « obligatoire » et « entre 2 et 120 caractères ».
+   * Les afficher toutes noierait l'utilisateur, on ne garde donc que la
+   * première par champ.
+   */
   get fullMessage(): string {
     if (this.details.length === 0) return this.message;
-    return `${this.message} : ${this.details.map((d) => d.message).join(", ")}`;
+
+    const premierParChamp = new Map<string, string>();
+    for (const detail of this.details) {
+      if (!premierParChamp.has(detail.field)) {
+        premierParChamp.set(detail.field, detail.message);
+      }
+    }
+
+    return `${this.message} : ${[...premierParChamp.values()].join(", ")}`;
   }
 }
 
