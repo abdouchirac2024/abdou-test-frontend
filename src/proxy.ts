@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { isExpired } from "@/lib/jwt";
+import { decodeJwtPayload, isExpired } from "@/lib/jwt";
 
 /**
  * Garde-barrière devant les pages protégées.
@@ -24,6 +24,9 @@ import { isExpired } from "@/lib/jwt";
 /** Pages exigeant une session valide. */
 const PROTECTED = ["/orders", "/admin"];
 
+/** Pages exigeant en plus le rôle ADMIN. */
+const ADMIN_ONLY = ["/admin"];
+
 /** Pages à ne plus proposer à quelqu'un de déjà connecté. */
 const AUTH_ONLY = ["/login", "/register"];
 
@@ -42,6 +45,15 @@ export function proxy(request: NextRequest) {
     // repasser par ici à chaque navigation.
     if (token) response.cookies.delete("token");
     return response;
+  }
+
+  // Le rôle est tranché ici aussi, pas seulement dans le layout : sans
+  // cela, la coquille de l'administration commence à être envoyée avant
+  // que la redirection ne survienne.
+  if (signedIn && ADMIN_ONLY.some((prefix) => pathname.startsWith(prefix))) {
+    if (decodeJwtPayload(token!)?.role !== "ADMIN") {
+      return NextResponse.redirect(new URL("/products", request.url));
+    }
   }
 
   if (AUTH_ONLY.includes(pathname) && signedIn) {

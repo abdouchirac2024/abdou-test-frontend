@@ -10,6 +10,12 @@ export function Navbar() {
   const { totalItems } = useCart();
   const pathname = usePathname();
 
+  // L'administration a sa propre barre latérale et sa propre barre du
+  // haut : empiler les deux navigations n'aurait aucun sens.
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
+
   const linkClass = (href: string) =>
     `text-sm transition hover:text-slate-900 ${
       pathname === href ? "font-medium text-slate-900" : "text-slate-500"
