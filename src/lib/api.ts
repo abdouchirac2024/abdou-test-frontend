@@ -27,24 +27,30 @@ export class ApiError extends Error {
   }
 
   /**
-   * Message complet, champs fautifs compris, prêt à être affiché.
+   * Erreurs rangées par champ, prêtes à être affichées sous l'input concerné.
    *
    * <p>Un même champ peut remonter plusieurs violations : un nom vide
    * déclenche à la fois « obligatoire » et « entre 2 et 120 caractères ».
-   * Les afficher toutes noierait l'utilisateur, on ne garde donc que la
-   * première par champ.
+   * On ne garde que la première, la plus parlante.
    */
-  get fullMessage(): string {
-    if (this.details.length === 0) return this.message;
-
-    const premierParChamp = new Map<string, string>();
+  get fieldErrors(): Record<string, string> {
+    const parChamp: Record<string, string> = {};
     for (const detail of this.details) {
-      if (!premierParChamp.has(detail.field)) {
-        premierParChamp.set(detail.field, detail.message);
+      if (!(detail.field in parChamp)) {
+        parChamp[detail.field] = detail.message;
       }
     }
+    return parChamp;
+  }
 
-    return `${this.message} : ${[...premierParChamp.values()].join(", ")}`;
+  /**
+   * Message complet, champs fautifs compris. Utilisé là où l'interface n'a
+   * pas de champ à surligner : panier, administration, annulation.
+   */
+  get fullMessage(): string {
+    const messages = Object.values(this.fieldErrors);
+    if (messages.length === 0) return this.message;
+    return `${this.message} : ${messages.join(", ")}`;
   }
 }
 

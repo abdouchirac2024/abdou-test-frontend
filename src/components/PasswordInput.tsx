@@ -9,6 +9,10 @@ interface PasswordInputProps {
   autoComplete: "current-password" | "new-password";
   minLength?: number;
   placeholder?: string;
+  /** Marque le champ comme invalide pour les lecteurs d'écran. */
+  invalid?: boolean;
+  /** Identifiant du message d'erreur associé. */
+  describedBy?: string;
 }
 
 /**
@@ -27,6 +31,8 @@ export function PasswordInput({
   autoComplete,
   minLength,
   placeholder = "••••••••",
+  invalid = false,
+  describedBy,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
@@ -41,9 +47,15 @@ export function PasswordInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
         // pr-11 réserve la place du bouton : sans cela, un mot de passe
         // long passerait sous l'icône.
-        className="w-full rounded-md border border-slate-300 py-2 pl-3 pr-11 text-sm outline-none focus:border-slate-900"
+        className={`w-full rounded-md border py-2 pl-3 pr-11 text-sm outline-none ${
+          invalid
+            ? "border-red-400 focus:border-red-500"
+            : "border-slate-300 focus:border-slate-900"
+        }`}
       />
 
       <button
