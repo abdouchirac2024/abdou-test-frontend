@@ -24,7 +24,7 @@ interface AuthContextValue {
   loading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -57,8 +57,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     saveSession(response.token, response.user, response.expiresIn);
   }, []);
 
-  const register = useCallback(async (email: string, password: string) => {
-    const response = await api.register(email, password);
+  const register = useCallback(async (fullName: string, email: string, password: string) => {
+    const response = await api.register(fullName, email, password);
     saveSession(response.token, response.user, response.expiresIn);
   }, []);
 

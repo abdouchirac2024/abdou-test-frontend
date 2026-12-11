@@ -22,21 +22,32 @@ export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+
+    // Vérifié ici et non côté API : la confirmation ne lui est jamais
+    // envoyée, elle n'existe que pour protéger l'utilisateur d'une faute
+    // de frappe sur un champ qu'il ne peut pas relire.
+    if (!isLogin && password !== passwordConfirmation) {
+      setError("Les deux mots de passe ne correspondent pas");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       if (isLogin) {
         await login(email, password);
       } else {
-        await register(email, password);
+        await register(fullName, email, password);
       }
 
       // Si l'utilisateur a été renvoyé ici depuis une page protégée, on l'y
@@ -69,6 +80,26 @@ export function AuthForm({ mode }: AuthFormProps) {
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {!isLogin && (
+          <div>
+            <label htmlFor="fullName" className="mb-1 block text-sm font-medium">
+              Nom complet
+            </label>
+            <input
+              id="fullName"
+              type="text"
+              autoComplete="name"
+              required
+              minLength={2}
+              maxLength={120}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+              placeholder="Abdou Chirac"
+            />
+          </div>
+        )}
+
         <div>
           <label htmlFor="email" className="mb-1 block text-sm font-medium">
             Email
@@ -106,6 +137,24 @@ export function AuthForm({ mode }: AuthFormProps) {
             <p className="mt-1 text-xs text-slate-500">8 caractères minimum.</p>
           )}
         </div>
+
+        {!isLogin && (
+          <div>
+            <label htmlFor="passwordConfirmation" className="mb-1 block text-sm font-medium">
+              Confirmer le mot de passe
+            </label>
+            <input
+              id="passwordConfirmation"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={passwordConfirmation}
+              onChange={(e) => setPasswordConfirmation(e.target.value)}
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+              placeholder="••••••••"
+            />
+          </div>
+        )}
 
         <ErrorMessage message={error} />
 

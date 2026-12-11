@@ -86,7 +86,10 @@ export default async function OrdersPage(props: PageProps<"/orders">) {
             {/* L'ADMIN voit toutes les commandes : savoir de qui elles
                 viennent lui est indispensable. */}
             {isAdmin && (
-              <p className="mt-1 text-sm text-slate-500">Client : {order.userEmail}</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Client : {order.userFullName}{" "}
+                <span className="text-slate-400">({order.userEmail})</span>
+              </p>
             )}
 
             <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">

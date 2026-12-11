@@ -53,7 +53,14 @@ export function Navbar() {
               clignoter la barre à chaque chargement. */}
           {loading ? null : user ? (
             <>
-              <span className="hidden text-sm text-slate-500 sm:inline">{user.email}</span>
+              {/* Le nom est plus parlant que l'email ; l'email reste
+                  accessible en infobulle pour lever toute ambiguïté. */}
+              <span
+                className="hidden text-sm text-slate-500 sm:inline"
+                title={user.email}
+              >
+                {user.fullName}
+              </span>
               <button
                 type="button"
                 onClick={logout}

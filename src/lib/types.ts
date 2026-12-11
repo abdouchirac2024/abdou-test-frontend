@@ -6,6 +6,7 @@ export type OrderStatus = "EN_ATTENTE" | "PAYEE" | "ANNULEE";
 
 export interface User {
   id: number;
+  fullName: string;
   email: string;
   role: Role;
 }
@@ -38,6 +39,7 @@ export interface OrderItem {
 export interface Order {
   id: number;
   userId: number;
+  userFullName: string;
   userEmail: string;
   status: OrderStatus;
   total: number;

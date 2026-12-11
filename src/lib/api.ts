@@ -147,10 +147,10 @@ export interface ProductPayload {
 }
 
 export const api = {
-  register: (email: string, password: string) =>
+  register: (fullName: string, email: string, password: string) =>
     request<AuthResponse>("/api/auth/register", {
       method: "POST",
-      body: { email, password },
+      body: { fullName, email, password },
     }),
 
   login: (email: string, password: string) =>
