@@ -46,6 +46,11 @@ interface RequestOptions {
   body?: unknown;
   /** Joint le jeton. Les routes publiques s'en passent. */
   auth?: boolean;
+  /**
+   * Jeton fourni explicitement. Les composants serveur le lisent dans le
+   * cookie : ils n'ont pas accès au localStorage du navigateur.
+   */
+  token?: string;
   signal?: AbortSignal;
   /**
    * Stratégie de cache de Next.js côté serveur. Par défaut, une route
@@ -56,7 +61,7 @@ interface RequestOptions {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", body, auth = false, signal, cache } = options;
+  const { method = "GET", body, auth = false, signal, cache, token: explicitToken } = options;
   const headers: Record<string, string> = {};
 
   if (body !== undefined) {
@@ -64,7 +69,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (auth) {
-    const token = getToken();
+    const token = explicitToken ?? getToken();
     // Jeton déjà expiré : inutile d'appeler l'API pour récolter un 401.
     if (!token || isTokenExpired(token)) {
       clearSession();
@@ -176,8 +181,13 @@ export const api = {
   createOrder: (items: { productId: number; quantity: number }[]) =>
     request<Order>("/api/orders", { method: "POST", body: { items }, auth: true }),
 
-  listOrders: (page = 0, size = 10) =>
-    request<Page<Order>>(`/api/orders${buildQuery({ page, size })}`, { auth: true }),
+  listOrders: (page = 0, size = 10, token?: string) =>
+    request<Page<Order>>(`/api/orders${buildQuery({ page, size })}`, {
+      auth: true,
+      token,
+      // Statuts et stocks évoluent : jamais de réponse mise en cache.
+      cache: "no-store",
+    }),
 
   cancelOrder: (id: number) =>
     request<Order>(`/api/orders/${id}/cancel`, { method: "PATCH", auth: true }),

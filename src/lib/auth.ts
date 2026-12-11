@@ -1,3 +1,4 @@
+import { isExpired } from "./jwt";
 import type { User } from "./types";
 
 /**
@@ -116,18 +117,7 @@ export function getStoredUser(): User | null {
   }
 }
 
-/**
- * Lit la date d'expiration inscrite dans le jeton, sans vérifier sa signature.
- * C'est suffisant pour éviter un appel voué à échouer en 401 ; la validité
- * réelle reste établie par le backend, seul détenteur du secret.
- */
+/** Voir {@link isExpired} : lecture de l'expiration, sans contrôle de signature. */
 export function isTokenExpired(token: string): boolean {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1])) as { exp?: number };
-    if (!payload.exp) return false;
-    return payload.exp * 1000 <= Date.now();
-  } catch {
-    // Jeton illisible : autant le considérer inutilisable.
-    return true;
-  }
+  return isExpired(token);
 }
