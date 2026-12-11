@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ErrorMessage } from "@/components/ErrorMessage";
+import { PasswordInput } from "@/components/PasswordInput";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
 
@@ -120,18 +121,14 @@ export function AuthForm({ mode }: AuthFormProps) {
           <label htmlFor="password" className="mb-1 block text-sm font-medium">
             Mot de passe
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
+            value={password}
+            onChange={setPassword}
             // Indique au gestionnaire de mots de passe s'il doit proposer
             // un mot de passe existant ou en générer un nouveau.
             autoComplete={isLogin ? "current-password" : "new-password"}
-            required
             minLength={isLogin ? undefined : 8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
-            placeholder="••••••••"
           />
           {!isLogin && (
             <p className="mt-1 text-xs text-slate-500">8 caractères minimum.</p>
@@ -143,15 +140,11 @@ export function AuthForm({ mode }: AuthFormProps) {
             <label htmlFor="passwordConfirmation" className="mb-1 block text-sm font-medium">
               Confirmer le mot de passe
             </label>
-            <input
+            <PasswordInput
               id="passwordConfirmation"
-              type="password"
-              autoComplete="new-password"
-              required
               value={passwordConfirmation}
-              onChange={(e) => setPasswordConfirmation(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
-              placeholder="••••••••"
+              onChange={setPasswordConfirmation}
+              autoComplete="new-password"
             />
           </div>
         )}
