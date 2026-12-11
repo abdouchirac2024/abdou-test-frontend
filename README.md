@@ -125,6 +125,23 @@ voient la même valeur, donc aucune divergence. L'abonnement écoute aussi
 l'événement `storage`, si bien qu'une déconnexion ou un ajout au panier dans un
 onglet se reflète dans les autres.
 
+### Stockage du jeton : un compromis assumé
+
+Le jeton est écrit dans le `localStorage` **et** dans un cookie lisible par
+JavaScript. C'est le point faible connu de cette architecture : **une faille XSS
+permettrait de le voler**. La référence en la matière serait un cookie `HttpOnly`,
+posé par le backend et inaccessible au JavaScript.
+
+Pourquoi ce choix malgré tout : l'API et le frontend sont sur **deux domaines
+différents** (Render et Vercel). Un cookie `HttpOnly` imposerait alors
+`SameSite=None; Secure`, du CORS avec `credentials`, et le retour d'une protection
+CSRF — qui n'a aujourd'hui pas lieu d'être puisque l'authentification passe par un
+en-tête `Authorization` que le navigateur n'ajoute jamais de lui-même.
+
+Ce qui est fait pour limiter la casse : `SameSite=Lax`, `Secure` automatique en
+HTTPS, durée de vie alignée sur celle du jeton, et aucune donnée sensible dans le
+jeton lui-même — il ne contient que l'email, le rôle et le nom.
+
 ### Un seul client API
 
 Tous les appels passent par `lib/api.ts`. Il joint le jeton, traduit le format
@@ -171,6 +188,11 @@ rattrape le reste et propose de réessayer.
 - **Pas de reprise de session silencieuse.** Quand le jeton expire, l'utilisateur
   est renvoyé vers la connexion ; un *refresh token* éviterait cette coupure, mais
   il suppose un stockage et une révocation côté serveur, absents du backend.
+- **Le jeton reste accessible au JavaScript**, pour la raison détaillée plus haut.
+  Sur une application destinée à la production, je mettrais l'API et le frontend
+  derrière le même domaine afin de pouvoir utiliser un cookie `HttpOnly`.
+- **Pas de page « mot de passe oublié »** : elle suppose un envoi de courriels, que
+  le backend ne gère pas.
 - **Le panier ne revalide pas les prix.** Il garde le prix connu au moment de
   l'ajout. Si l'ADMIN change le prix entre-temps, c'est le prix réel de l'API qui
   s'applique à la commande — l'écart n'est pas signalé à l'utilisateur.
