@@ -91,11 +91,23 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   if (auth) {
     const token = explicitToken ?? getToken();
-    // Jeton déjà expiré : inutile d'appeler l'API pour récolter un 401.
-    if (!token || isTokenExpired(token)) {
+
+    if (!token) {
       clearSession();
       throw new SessionExpiredError();
     }
+
+    // Jeton déjà expiré : inutile d'appeler l'API pour récolter un 401.
+    //
+    // Uniquement dans le navigateur : cette vérification lit l'heure
+    // courante, que Next.js refuse pendant le prérendu d'un composant
+    // serveur. Côté serveur, le proxy a déjà écarté les jetons expirés
+    // avant que la page ne soit rendue, et l'API tranche de toute façon.
+    if (typeof window !== "undefined" && isTokenExpired(token)) {
+      clearSession();
+      throw new SessionExpiredError();
+    }
+
     headers.Authorization = `Bearer ${token}`;
   }
 

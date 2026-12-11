@@ -6,7 +6,7 @@ import { ErrorMessage } from "@/components/ErrorMessage";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { api } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/format";
-import { decodeJwtPayload, isExpired } from "@/lib/jwt";
+import { decodeJwtPayload } from "@/lib/jwt";
 import type { Order, Page } from "@/lib/types";
 
 export const metadata = { title: "Mes commandes" };
@@ -23,7 +23,10 @@ export default async function OrdersPage(props: PageProps<"/orders">) {
   // précisément pour que le serveur puisse travailler sans le localStorage.
   const token = (await cookies()).get("token")?.value;
 
-  if (!token || isExpired(token)) {
+  // Présence seulement : la date d'expiration est vérifiée par le proxy,
+  // qui s'exécute avant le rendu. La revérifier ici lirait l'heure
+  // courante, ce que Next.js refuse pendant le prérendu.
+  if (!token) {
     redirect("/login?from=/orders");
   }
 
