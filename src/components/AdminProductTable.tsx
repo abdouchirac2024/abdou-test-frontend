@@ -85,8 +85,11 @@ export function AdminProductTable({ products }: { products: Product[] }) {
 
       <ErrorMessage message={error} />
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <table className="w-full text-sm">
+      {/* overflow-x-auto et non overflow-hidden : sur un écran étroit, le
+          tableau doit pouvoir défiler horizontalement plutôt que voir ses
+          colonnes de droite rognées. min-w empêche l'écrasement illisible. */}
+      <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full min-w-[34rem] text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-4 py-3 font-medium">Produit</th>
@@ -116,7 +119,7 @@ export function AdminProductTable({ products }: { products: Product[] }) {
                     <td className="px-4 py-3">
                       <p className="font-medium">{product.name}</p>
                       {product.description && (
-                        <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
+                        <p className="mt-0.5 line-clamp-1 hidden text-xs text-slate-500 sm:block">
                           {product.description}
                         </p>
                       )}
