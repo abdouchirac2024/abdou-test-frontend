@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { Navbar } from "@/components/Navbar";
+import { AuthProvider } from "@/context/AuthContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Boutique",
+  title: { default: "Boutique", template: "%s · Boutique" },
   description: "Catalogue, panier et commandes",
 };
 
@@ -12,7 +14,12 @@ export default function RootLayout({
   return (
     <html lang="fr">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        {children}
+        {/* Le provider enveloppe toute l'application : la barre de
+            navigation comme les pages lisent la même session. */}
+        <AuthProvider>
+          <Navbar />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );
