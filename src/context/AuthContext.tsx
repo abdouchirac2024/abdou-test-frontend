@@ -5,17 +5,22 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
 } from "react";
 import { api } from "@/lib/api";
-import { clearSession, getStoredUser, getToken, isTokenExpired, saveSession } from "@/lib/auth";
+import {
+  clearSession,
+  getServerSessionSnapshot,
+  getSessionSnapshot,
+  saveSession,
+  subscribeToSession,
+} from "@/lib/auth";
 import type { User } from "@/lib/types";
 
 interface AuthContextValue {
   user: User | null;
-  /** Vrai tant que la session n'a pas été relue au premier rendu. */
+  /** Vrai tant que la session n'a pas été relue côté navigateur. */
   loading: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -26,40 +31,41 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // Au premier rendu côté navigateur, on restaure la session éventuelle.
-  // Le serveur ne connaît pas le localStorage : d'où ce passage par un effet,
-  // et le drapeau `loading` qui évite d'afficher « déconnecté » par erreur.
-  useEffect(() => {
-    const token = getToken();
-    if (token && !isTokenExpired(token)) {
-      setUser(getStoredUser());
-    } else if (token) {
-      clearSession();
-    }
-    setLoading(false);
-  }, []);
+  /*
+   * La session vit dans le localStorage, hors de React : useSyncExternalStore
+   * est l'outil prévu pour ça. Il s'y abonne, en relit l'instantané et
+   * redessine quand il change.
+   *
+   * L'instantané serveur vaut `undefined`, ce qui donne exactement la
+   * sémantique de « chargement » : le rendu serveur et l'hydratation voient
+   * la même valeur, puis React redessine avec la vraie session. Pas de
+   * divergence d'hydratation, et pas d'appel à setState dans un effet.
+   */
+  const session = useSyncExternalStore(
+    subscribeToSession,
+    getSessionSnapshot,
+    getServerSessionSnapshot,
+  );
+
+  const user = session?.user ?? null;
+  const loading = session === undefined;
 
   const login = useCallback(async (email: string, password: string) => {
     const response = await api.login(email, password);
     saveSession(response.token, response.user, response.expiresIn);
-    setUser(response.user);
   }, []);
 
   const register = useCallback(async (email: string, password: string) => {
     const response = await api.register(email, password);
     saveSession(response.token, response.user, response.expiresIn);
-    setUser(response.user);
   }, []);
 
   const logout = useCallback(() => {
     clearSession();
-    setUser(null);
-    // refresh() force le serveur à réévaluer les pages protégées.
     router.push("/products");
+    // Force le serveur à réévaluer les pages protégées.
     router.refresh();
   }, [router]);
 

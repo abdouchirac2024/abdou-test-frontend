@@ -16,6 +16,60 @@ import type { User } from "./types";
 const TOKEN_KEY = "token";
 const USER_KEY = "user";
 
+/** `undefined` signifie « session pas encore lue », côté serveur. */
+export type Session = { user: User } | null;
+
+const listeners = new Set<() => void>();
+let snapshot: Session = null;
+let initialised = false;
+
+/**
+ * L'instantané doit garder la même référence tant que la session ne change
+ * pas : en recréer un à chaque lecture ferait boucler le rendu.
+ */
+function readSession(): Session {
+  const token = getToken();
+  if (!token || isTokenExpired(token)) {
+    return null;
+  }
+  const user = getStoredUser();
+  return user ? { user } : null;
+}
+
+function publish() {
+  snapshot = readSession();
+  initialised = true;
+  for (const listener of listeners) listener();
+}
+
+export function subscribeToSession(listener: () => void): () => void {
+  listeners.add(listener);
+  // L'événement « storage » est émis dans les *autres* onglets : se
+  // déconnecter ici déconnecte donc aussi les onglets déjà ouverts.
+  window.addEventListener("storage", publish);
+
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) {
+      window.removeEventListener("storage", publish);
+    }
+  };
+}
+
+export function getSessionSnapshot(): Session {
+  if (!initialised) publish();
+  return snapshot;
+}
+
+/**
+ * Instantané côté serveur. Il vaut `undefined` et non `null` pour distinguer
+ * « pas encore lue » de « aucune session » : sans cela, l'interface
+ * afficherait brièvement « déconnecté » à chaque chargement.
+ */
+export function getServerSessionSnapshot(): Session | undefined {
+  return undefined;
+}
+
 export function saveSession(token: string, user: User, expiresInMs: number) {
   if (typeof window === "undefined") return;
 
@@ -27,6 +81,8 @@ export function saveSession(token: string, user: User, expiresInMs: number) {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   const maxAge = Math.floor(expiresInMs / 1000);
   document.cookie = `${TOKEN_KEY}=${token}; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
+
+  publish();
 }
 
 export function clearSession() {
@@ -36,6 +92,8 @@ export function clearSession() {
   localStorage.removeItem(USER_KEY);
   // Max-Age=0 supprime le cookie immédiatement.
   document.cookie = `${TOKEN_KEY}=; Path=/; Max-Age=0; SameSite=Lax`;
+
+  publish();
 }
 
 export function getToken(): string | null {
